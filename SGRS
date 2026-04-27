@@ -1,0 +1,150 @@
+import csv
+import os
+from datetime import datetime
+
+FILE_NAME = "grievances.csv"
+
+class Record:
+    def __init__(self):
+        self.timestamp = datetime.now()
+
+class Grievance(Record):
+    def __init__(self, name, roll, dept, category, description):
+        super().__init__()
+        self.grievance_id = f"GRV{int(datetime.now().timestamp())}"
+        self.name = name
+        self.roll = roll
+        self.dept = dept
+        self.category = category
+        self.description = description
+        self.status = "Submitted"
+
+    def to_list(self):
+        return [
+            self.grievance_id,
+            self.name,
+            self.roll,
+            self.dept,
+            self.category,
+            self.description,
+            self.status,
+            self.timestamp.strftime("%Y-%m-%d %H:%M:%S")
+        ]
+
+def save_grievance(grievance):
+    file_exists = os.path.isfile(FILE_NAME)
+
+    with open(FILE_NAME, "a", newline="") as file:
+        writer = csv.writer(file)
+
+        if not file_exists:
+            writer.writerow(["ID", "Name", "Roll", "Department",
+                             "Category", "Description", "Status", "Date"])
+
+        writer.writerow(grievance.to_list())
+
+def view_grievances():
+    if not os.path.exists(FILE_NAME):
+        print("No grievances found.")
+        return
+
+    with open(FILE_NAME, "r") as file:
+        reader = csv.reader(file)
+        for row in reader:
+            print(row)
+
+def update_status(gid, new_status):
+    if not os.path.exists(FILE_NAME):
+        print("No records found.")
+        return
+
+    rows = []
+    updated = False
+
+    with open(FILE_NAME, "r") as file:
+        reader = csv.reader(file)
+        rows = list(reader)
+
+    for row in rows:
+        if row and row[0] == gid:
+            row[6] = new_status
+            updated = True
+
+    with open(FILE_NAME, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerows(rows)
+
+    if updated:
+        print("Status updated successfully.")
+    else:
+        print("Grievance ID not found.")
+
+def show_analytics():
+    if not os.path.exists(FILE_NAME):
+        print("No data available.")
+        return
+
+    category_count = {}
+    status_count = {}
+
+    with open(FILE_NAME, "r") as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            category = row["Category"]
+            status = row["Status"]
+
+            category_count[category] = category_count.get(category, 0) + 1
+            status_count[status] = status_count.get(status, 0) + 1
+
+    print("\nCategory-wise Count:")
+    for k, v in category_count.items():
+        print(f"{k}: {v}")
+
+    print("\nStatus-wise Count:")
+    for k, v in status_count.items():
+        print(f"{k}: {v}")
+
+def main():
+    while True:
+        print("\n===== STUDENT GRIEVANCE REDRESSAL SYSTEM =====")
+        print("1. Submit Grievance")
+        print("2. View All Grievances")
+        print("3. Update Status (Admin)")
+        print("4. Show Analytics")
+        print("5. Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == "1":
+            name = input("Student Name: ")
+            roll = input("student_id: ")
+            dept = input("Department: ")
+            category = input("Category (Academic/Exam/Hostel/Fees/Others): ")
+            description = input("Description: ")
+
+            grievance = Grievance(name, roll, dept, category, description)
+            save_grievance(grievance)
+
+            print("Grievance Submitted Successfully!")
+            print("Your Grievance ID:", grievance.grievance_id)
+
+        elif choice == "2":
+            view_grievances()
+
+        elif choice == "3":
+            gid = input("Enter Grievance ID: ")
+            new_status = input("New Status (Under Review/In Process/Resolved/Rejected): ")
+            update_status(gid, new_status)
+
+        elif choice == "4":
+            show_analytics()
+
+        elif choice == "5":
+            print("Exiting System...")
+            break
+
+        else:
+            print("Invalid choice.")
+
+if __name__ == "__main__":
+    main()
